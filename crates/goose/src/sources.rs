@@ -462,7 +462,7 @@ fn is_global_agent_file(path: &Path) -> bool {
     let canonical_path = canonicalize_or_original(path);
     let mut global_roots = Vec::new();
     global_roots.push(Paths::agents_dir());
-    if let Some(home) = dirs::home_dir() {
+    if let Some(home) = Paths::global_home_dir() {
         global_roots.push(home.join(".agents").join("agents"));
         global_roots.push(home.join(".goose").join("agents"));
         global_roots.push(home.join(".claude").join("agents"));
@@ -536,7 +536,7 @@ fn list_agent_dirs(
         }
 
         push(Paths::agents_dir(), true);
-        if let Some(home) = dirs::home_dir() {
+        if let Some(home) = Paths::global_home_dir() {
             push(home.join(".agents").join("agents"), true);
             push(home.join(".goose").join("agents"), true);
             push(home.join(".claude").join("agents"), true);

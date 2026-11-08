@@ -69,6 +69,14 @@ impl Paths {
         Self::get_dir(DirType::AgentsHome)
     }
 
+    /// Where the global skill and agent folders are looked up: `GOOSE_PATH_ROOT`
+    /// when it is set, as for config, data and plugins, and the home folder
+    /// otherwise. On Windows the home folder is the profile, whatever `HOME`
+    /// says, so a root is the only way to keep a user's own folders out.
+    pub fn global_home_dir() -> Option<PathBuf> {
+        Self::path_root().or_else(dirs::home_dir)
+    }
+
     pub fn in_agents_home_dir(subpath: &str) -> PathBuf {
         Self::agents_home_dir().join(subpath)
     }

@@ -44,7 +44,7 @@ pub struct SkillFrontmatter {
 
 /// Canonical writable location for global user skills: `~/.agents/skills`.
 pub fn global_skills_dir() -> Option<PathBuf> {
-    dirs::home_dir().map(|h| h.join(".agents").join("skills"))
+    Paths::global_home_dir().map(|h| h.join(".agents").join("skills"))
 }
 
 /// Canonical writable location for project-scoped skills:
@@ -167,7 +167,7 @@ fn inferred_discoverable_skill_root(path: &Path) -> Option<PathBuf> {
         global_roots.push(global_root);
     }
     global_roots.push(Paths::config_dir().join("skills"));
-    if let Some(home) = dirs::home_dir() {
+    if let Some(home) = Paths::global_home_dir() {
         global_roots.push(home.join(".claude").join("skills"));
         global_roots.push(home.join(".config").join("agents").join("skills"));
     }
@@ -344,7 +344,7 @@ fn all_skill_dirs_with_config(working_dir: Option<&Path>, config: &Config) -> Ve
             }),
     );
 
-    let home = dirs::home_dir();
+    let home = Paths::global_home_dir();
     if let Some(h) = home.as_ref() {
         dirs.push(SkillDirectory {
             path: h.join(".agents").join("skills"),
@@ -650,6 +650,39 @@ mod tests {
         assert!(!skill.global);
         assert!(!skill.writable);
         assert!(Path::new(&skill.path).starts_with(&plugin_root));
+    }
+
+    #[test]
+    fn global_skill_folders_follow_path_root() {
+        let project = tempfile::tempdir().unwrap();
+        let path_root = tempfile::tempdir().unwrap();
+        for (dir, name) in [
+            (".agents/skills", "root-agents"),
+            (".claude/skills", "root-claude"),
+            (".config/agents/skills", "root-config-agents"),
+        ] {
+            write_test_skill(&path_root.path().join(dir).join(name), name, "root body");
+        }
+
+        let config = Config::new(path_root.path().join("test-config.yaml"), "skills-test").unwrap();
+        let _guard = env_lock::lock_env([
+            ("GOOSE_PATH_ROOT", path_root.path().to_str()),
+            ("PLUGINS", None),
+        ]);
+
+        let skills = discover_skills_with_config(Some(project.path()), &config);
+        for name in ["root-agents", "root-claude", "root-config-agents"] {
+            let skill = skills.iter().find(|skill| skill.name == name).unwrap();
+            assert!(skill.global, "{name}");
+            assert!(
+                Path::new(&skill.path).starts_with(path_root.path()),
+                "{name}"
+            );
+        }
+        assert_eq!(
+            global_skills_dir(),
+            Some(path_root.path().join(".agents").join("skills"))
+        );
     }
 
     #[test]
